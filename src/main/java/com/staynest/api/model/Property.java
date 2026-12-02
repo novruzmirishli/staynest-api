@@ -1,21 +1,36 @@
 
 package com.staynest.api.model;
 
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
 import java.math.BigDecimal;
 
+@Entity
+@Table(name = "properties")
 public class Property {
 
-    private String id;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
     private String title;
+
     private String description;
+
     private BigDecimal pricePerNight;
+
     private String location;
+
     private String ownerId;
 
     public Property() {
     }
 
-    public Property(String id, String title, String description,
+    public Property(Long id, String title, String description,
                     BigDecimal pricePerNight, String location, String ownerId) {
         this.id = id;
         this.title = title;
@@ -25,11 +40,11 @@ public class Property {
         this.ownerId = ownerId;
     }
 
-    public String getId() {
+    public Long getId() {
         return id;
     }
 
-    public void setId(String id) {
+    public void setId(Long id) {
         this.id = id;
     }
 

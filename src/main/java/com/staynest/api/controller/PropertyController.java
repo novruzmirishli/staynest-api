@@ -67,7 +67,7 @@ return ResponseEntity.ok(Map.of(
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<?> getPropertyById(@PathVariable String id, @RequestHeader (value = "Authorization", required = false) String token){
+    public ResponseEntity<?> getPropertyById(@PathVariable Long id, @RequestHeader (value = "Authorization", required = false) String token){
 
         MockUser user = authenticationService.authenticate(token);
 
@@ -140,8 +140,8 @@ return ResponseEntity.ok(Map.of(
 }
 
     @PutMapping("/{id}")
-public ResponseEntity<?> updateProperty(
-        @PathVariable String id,
+    public ResponseEntity<?> updateProperty(
+        @PathVariable Long id,
         @Valid @RequestBody PropertyRequest request,
         @RequestHeader(value = "Authorization", required = false) String token) {
 
@@ -194,7 +194,7 @@ public ResponseEntity<?> updateProperty(
 
    @DeleteMapping("/{id}")
 public ResponseEntity<?> deleteProperty(
-        @PathVariable String id,
+        @PathVariable Long id,
         @RequestHeader(value = "Authorization", required = false) String token) {
 
     MockUser user = authenticationService.authenticate(token);
