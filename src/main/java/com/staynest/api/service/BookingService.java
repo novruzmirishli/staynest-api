@@ -1,4 +1,3 @@
-
 package com.staynest.api.service;
 
 import com.staynest.api.model.Booking;
@@ -57,8 +56,8 @@ public class BookingService {
 
         long nights = ChronoUnit.DAYS.between(checkIn, checkOut);
 
-        BigDecimal totalPrice = property.getPricePerNight()
-                .multiply(BigDecimal.valueOf(nights));
+        BigDecimal totalPrice = property.getPrice()
+                        .multiply(BigDecimal.valueOf(nights));
 
         Booking booking = new Booking();
         booking.setPropertyId(propertyId);

@@ -1,4 +1,3 @@
-
 package com.staynest.api.service;
 
 import com.staynest.api.dto.PropertyRequest;
@@ -18,15 +17,8 @@ public class PropertyService {
         this.propertyRepository = propertyRepository;
     }
 
-    public List<Property> getAllProperties(MockUser user) {
-
-        if (user.getRole().equals("ADMIN")) {
-            return propertyRepository.findAll();
-        }
-
-        return propertyRepository.findAll().stream()
-                .filter(property -> property.getOwnerId().equals(user.getUserId()))
-                .toList();
+    public List<Property> getAllProperties() {
+        return propertyRepository.findAll();
     }
 
     public Property getPropertyById(Long id) {
@@ -34,22 +26,31 @@ public class PropertyService {
     }
 
     public Property createProperty(PropertyRequest request, MockUser user) {
+        Property property = new Property();
 
-        Property property = new Property(
-                null,
-                request.getTitle(),
-                request.getDescription(),
-                request.getPricePerNight(),
-                request.getLocation(),
-                user.getUserId()
-        );
+        property.setTitle(request.getTitle());
+        property.setDescription(request.getDescription());
+        property.setPrice(request.getPrice());
+        property.setType(request.getType());
+        property.setPropertyType(request.getPropertyType());
+        property.setCity(request.getCity());
+        property.setDistrict(request.getDistrict());
+        property.setLocation(request.getDistrict() == null
+                ? request.getCity()
+                : request.getDistrict() + ", " + request.getCity());
+        property.setRooms(request.getRooms());
+        property.setArea(request.getArea());
+        property.setGuests(request.getGuests());
+        property.setImage(request.getImage());
+        property.setImages(request.getImages());
+        property.setAmenities(request.getAmenities());
+        property.setOwnerId(user.getUserId());
 
         return propertyRepository.save(property);
     }
 
     public Property updateProperty(Long id, PropertyRequest request) {
-
-        Property property = propertyRepository.findById(id).orElse(null);
+        Property property = getPropertyById(id);
 
         if (property == null) {
             return null;
@@ -57,15 +58,26 @@ public class PropertyService {
 
         property.setTitle(request.getTitle());
         property.setDescription(request.getDescription());
-        property.setPricePerNight(request.getPricePerNight());
-        property.setLocation(request.getLocation());
+        property.setPrice(request.getPrice());
+        property.setType(request.getType());
+        property.setPropertyType(request.getPropertyType());
+        property.setCity(request.getCity());
+        property.setDistrict(request.getDistrict());
+        property.setLocation(request.getDistrict() == null
+                ? request.getCity()
+                : request.getDistrict() + ", " + request.getCity());
+        property.setRooms(request.getRooms());
+        property.setArea(request.getArea());
+        property.setGuests(request.getGuests());
+        property.setImage(request.getImage());
+        property.setImages(request.getImages());
+        property.setAmenities(request.getAmenities());
 
         return propertyRepository.save(property);
     }
 
     public boolean deleteProperty(Long id) {
-
-        Property property = propertyRepository.findById(id).orElse(null);
+        Property property = getPropertyById(id);
 
         if (property == null) {
             return false;
