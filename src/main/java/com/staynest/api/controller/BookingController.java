@@ -3,15 +3,16 @@ package com.staynest.api.controller;
 
 import com.staynest.api.dto.BookingRequest;
 import com.staynest.api.model.Booking;
-import com.staynest.api.security.MockAuthenticationService;
-import com.staynest.api.security.MockUser;
 import com.staynest.api.service.BookingService;
 
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
+
 import java.util.List;
 import java.util.Map;
 
@@ -20,30 +21,23 @@ import java.util.Map;
 public class BookingController {
 
     private final BookingService bookingService;
-    private final MockAuthenticationService authenticationService;
 
-    public BookingController(
-            BookingService bookingService,
-            MockAuthenticationService authenticationService) {
+    public BookingController(BookingService bookingService) {
         this.bookingService = bookingService;
-        this.authenticationService = authenticationService;
     }
 
     @PostMapping
     public ResponseEntity<?> createBooking(
             @Valid @RequestBody BookingRequest request,
-            @RequestHeader(value = "Authorization", required = false) String token) {
-
-        MockUser user = authenticationService.authenticate(token);
-
-        if (user == null) {
-            return unauthorizedResponse();
-        }
+            @AuthenticationPrincipal Jwt jwt) {
 
         try {
+            String userId = jwt.getSubject();
+            String role = jwt.getClaimAsString("role");
+
             Booking booking = bookingService.createBooking(
                     request.getPropertyId(),
-                    user.getUserId(),
+                    userId,
                     request.getCheckIn(),
                     request.getCheckOut()
             );
@@ -63,17 +57,14 @@ public class BookingController {
 
     @GetMapping
     public ResponseEntity<?> getBookings(
-            @RequestHeader(value = "Authorization", required = false) String token) {
+            @AuthenticationPrincipal Jwt jwt) {
 
-        MockUser user = authenticationService.authenticate(token);
-
-        if (user == null) {
-            return unauthorizedResponse();
-        }
+        String userId = jwt.getSubject();
+        String role = jwt.getClaimAsString("role");
 
         List<Booking> bookings = bookingService.getBookingsForUser(
-                user.getUserId(),
-                user.getRole()
+                userId,
+                role
         );
 
         return ResponseEntity.ok(
@@ -87,19 +78,13 @@ public class BookingController {
     @PutMapping("/{id}/accept")
     public ResponseEntity<?> acceptBooking(
             @PathVariable Long id,
-            @RequestHeader(value = "Authorization", required = false) String token) {
-
-        MockUser user = authenticationService.authenticate(token);
-
-        if (user == null) {
-            return unauthorizedResponse();
-        }
+            @AuthenticationPrincipal Jwt jwt) {
 
         try {
             Booking booking = bookingService.acceptBooking(
                     id,
-                    user.getUserId(),
-                    user.getRole()
+                    jwt.getSubject(),
+                    jwt.getClaimAsString("role")
             );
 
             return ResponseEntity.ok(
@@ -118,19 +103,13 @@ public class BookingController {
     @PutMapping("/{id}/reject")
     public ResponseEntity<?> rejectBooking(
             @PathVariable Long id,
-            @RequestHeader(value = "Authorization", required = false) String token) {
-
-        MockUser user = authenticationService.authenticate(token);
-
-        if (user == null) {
-            return unauthorizedResponse();
-        }
+            @AuthenticationPrincipal Jwt jwt) {
 
         try {
             Booking booking = bookingService.rejectBooking(
                     id,
-                    user.getUserId(),
-                    user.getRole()
+                    jwt.getSubject(),
+                    jwt.getClaimAsString("role")
             );
 
             return ResponseEntity.ok(
@@ -144,15 +123,6 @@ public class BookingController {
         } catch (IllegalArgumentException ex) {
             return badRequestResponse(ex.getMessage());
         }
-    }
-
-    private ResponseEntity<?> unauthorizedResponse() {
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(
-                Map.of(
-                        "success", false,
-                        "message", "Unauthorized. Please provide a valid token."
-                )
-        );
     }
 
     private ResponseEntity<?> badRequestResponse(String message) {

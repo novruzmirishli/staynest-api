@@ -3,7 +3,6 @@ package com.staynest.api.service;
 import com.staynest.api.dto.PropertyRequest;
 import com.staynest.api.model.Property;
 import com.staynest.api.repository.PropertyRepository;
-import com.staynest.api.security.MockUser;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -25,7 +24,7 @@ public class PropertyService {
         return propertyRepository.findById(id).orElse(null);
     }
 
-    public Property createProperty(PropertyRequest request, MockUser user) {
+    public Property createProperty(PropertyRequest request, String ownerId) {
         Property property = new Property();
 
         property.setTitle(request.getTitle());
@@ -44,7 +43,7 @@ public class PropertyService {
         property.setImage(request.getImage());
         property.setImages(request.getImages());
         property.setAmenities(request.getAmenities());
-        property.setOwnerId(user.getUserId());
+       property.setOwnerId(ownerId);
 
         return propertyRepository.save(property);
     }

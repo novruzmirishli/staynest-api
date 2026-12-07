@@ -1,10 +1,7 @@
-
 package com.staynest.api.controller;
 
 import com.staynest.api.dto.PropertyRequest;
 import com.staynest.api.model.Property;
-import com.staynest.api.security.MockAuthenticationService;
-import com.staynest.api.security.MockUser;
 import com.staynest.api.service.PropertyService;
 
 import jakarta.validation.Valid;
@@ -13,6 +10,8 @@ import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -20,13 +19,9 @@ import org.springframework.web.bind.annotation.*;
 public class PropertyController {
 
     private final PropertyService propertyService;
-    private final MockAuthenticationService authenticationService;
 
-    public PropertyController(
-            PropertyService propertyService,
-            MockAuthenticationService authenticationService) {
+    public PropertyController(PropertyService propertyService) {
         this.propertyService = propertyService;
-        this.authenticationService = authenticationService;
     }
 
     @GetMapping
@@ -63,15 +58,16 @@ public class PropertyController {
     @PostMapping
     public ResponseEntity<?> createProperty(
             @Valid @RequestBody PropertyRequest request,
-            @RequestHeader(value = "Authorization", required = false) String token) {
+            @AuthenticationPrincipal Jwt jwt) {
 
-        MockUser user = authenticationService.authenticate(token);
+        String userId = jwt.getSubject();
+        String role = jwt.getClaimAsString("role");
 
-        if (user == null) {
-            return unauthorized();
+        if (!"OWNER".equals(role) && !"ADMIN".equals(role)) {
+            return forbidden();
         }
 
-        Property property = propertyService.createProperty(request, user);
+        Property property = propertyService.createProperty(request, userId);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
                 "success", true,
@@ -84,13 +80,10 @@ public class PropertyController {
     public ResponseEntity<?> updateProperty(
             @PathVariable Long id,
             @Valid @RequestBody PropertyRequest request,
-            @RequestHeader(value = "Authorization", required = false) String token) {
+            @AuthenticationPrincipal Jwt jwt) {
 
-        MockUser user = authenticationService.authenticate(token);
-
-        if (user == null) {
-            return unauthorized();
-        }
+        String userId = jwt.getSubject();
+        String role = jwt.getClaimAsString("role");
 
         Property property = propertyService.getPropertyById(id);
 
@@ -98,8 +91,7 @@ public class PropertyController {
             return notFound();
         }
 
-        if (!user.getRole().equals("ADMIN")
-                && !property.getOwnerId().equals(user.getUserId())) {
+        if (!"ADMIN".equals(role) && !userId.equals(property.getOwnerId())) {
             return forbidden();
         }
 
@@ -115,13 +107,10 @@ public class PropertyController {
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteProperty(
             @PathVariable Long id,
-            @RequestHeader(value = "Authorization", required = false) String token) {
+            @AuthenticationPrincipal Jwt jwt) {
 
-        MockUser user = authenticationService.authenticate(token);
-
-        if (user == null) {
-            return unauthorized();
-        }
+        String userId = jwt.getSubject();
+        String role = jwt.getClaimAsString("role");
 
         Property property = propertyService.getPropertyById(id);
 
@@ -129,8 +118,7 @@ public class PropertyController {
             return notFound();
         }
 
-        if (!user.getRole().equals("ADMIN")
-                && !property.getOwnerId().equals(user.getUserId())) {
+        if (!"ADMIN".equals(role) && !userId.equals(property.getOwnerId())) {
             return forbidden();
         }
 
@@ -139,16 +127,6 @@ public class PropertyController {
         return ResponseEntity.ok(Map.of(
                 "success", true,
                 "message", "Property deleted successfully"
-        ));
-    }
-
-    private ResponseEntity<?> unauthorized() {
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of(
-                "success", false,
-                "error", Map.of(
-                        "code", "UNAUTHORIZED",
-                        "message", "Missing or invalid authentication token"
-                )
         ));
     }
 
