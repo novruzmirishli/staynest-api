@@ -1,5 +1,7 @@
 package com.staynest.api;
 
+import org.springframework.security.access.AccessDeniedException;
+
 import com.staynest.api.model.Booking;
 import com.staynest.api.model.Property;
 import com.staynest.api.repository.BookingRepository;
@@ -304,7 +306,7 @@ class BookingServiceTests {
         when(propertyRepository.findById(1L))
                 .thenReturn(Optional.of(property));
 
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(AccessDeniedException.class,
                 () -> bookingService.acceptBooking(
                         1L, "another-user", "OWNER"));
 
@@ -409,7 +411,7 @@ class BookingServiceTests {
         when(propertyRepository.findById(1L))
                 .thenReturn(Optional.of(property));
 
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(AccessDeniedException.class,
                 () -> bookingService.rejectBooking(
                         1L, "another-user", "OWNER"));
 

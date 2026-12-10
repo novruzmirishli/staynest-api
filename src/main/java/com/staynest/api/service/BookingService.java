@@ -115,7 +115,7 @@ public class BookingService {
 
         if (!role.equals("ADMIN")
                 && !property.getOwnerId().equals(userId)) {
-            throw new IllegalArgumentException(
+            throw new AccessDeniedException(
                     "You are not allowed to accept this booking");
         }
 
@@ -154,7 +154,7 @@ public class BookingService {
 
         if (!role.equals("ADMIN")
                 && !property.getOwnerId().equals(userId)) {
-            throw new IllegalArgumentException(
+            throw new AccessDeniedException(
                     "You are not allowed to reject this booking");
         }
 
