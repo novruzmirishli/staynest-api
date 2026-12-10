@@ -37,6 +37,11 @@ public class BookingService {
                     "Only customers can create bookings");
         }
 
+        if (customerId == null || customerId.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Customer ID is required");
+        }
+
         if (checkIn == null || checkOut == null) {
             throw new IllegalArgumentException(
                     "Check-in and check-out dates are required");
@@ -55,6 +60,11 @@ public class BookingService {
         Property property = propertyRepository.findById(propertyId)
                 .orElseThrow(() ->
                         new IllegalArgumentException("Property not found"));
+
+        if (property.getOwnerId() == null) {
+            throw new IllegalArgumentException(
+                    "Property owner is not configured");
+        }
 
         if (property.getOwnerId().equals(customerId)) {
             throw new IllegalArgumentException(

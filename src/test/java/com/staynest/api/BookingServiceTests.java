@@ -75,6 +75,38 @@ class BookingServiceTests {
     }
 
     @Test
+    void createBookingRejectsMissingCustomerId() {
+        LocalDate checkIn = LocalDate.now().plusDays(5);
+        LocalDate checkOut = checkIn.plusDays(2);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> bookingService.createBooking(
+                        1L, " ", "CUSTOMER", checkIn, checkOut));
+
+        verifyNoInteractions(propertyRepository, bookingRepository);
+    }
+
+    @Test
+    void createBookingRejectsPropertyWithoutOwner() {
+        LocalDate checkIn = LocalDate.now().plusDays(5);
+        LocalDate checkOut = checkIn.plusDays(2);
+
+        Property propertyWithoutOwner = new Property(
+                1L, "Villa", "Description",
+                new BigDecimal("100.00"), "Baku", null
+        );
+
+        when(propertyRepository.findById(1L))
+                .thenReturn(Optional.of(propertyWithoutOwner));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> bookingService.createBooking(
+                        1L, "customer-1", "CUSTOMER", checkIn, checkOut));
+
+        verify(bookingRepository, never()).save(any(Booking.class));
+    }
+
+    @Test
     void createBookingRejectsNullCheckIn() {
         LocalDate checkOut = LocalDate.now().plusDays(5);
 
