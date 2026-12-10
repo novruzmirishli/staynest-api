@@ -3,6 +3,7 @@ package com.staynest.api.exception;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -38,5 +39,20 @@ public class GlobalExceptionHandler {
         response.put("error", error);
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<?> handleAccessDeniedException(
+            AccessDeniedException ex) {
+
+        Map<String, Object> error = new LinkedHashMap<>();
+        error.put("code", "FORBIDDEN");
+        error.put("message", ex.getMessage());
+
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("success", false);
+        response.put("error", error);
+
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);
     }
 }

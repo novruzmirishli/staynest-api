@@ -38,6 +38,7 @@ public class BookingController {
             Booking booking = bookingService.createBooking(
                     request.getPropertyId(),
                     userId,
+                    role,
                     request.getCheckIn(),
                     request.getCheckOut()
             );

@@ -60,7 +60,7 @@ class BookingServiceTests {
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         Booking result = bookingService.createBooking(
-                1L, "customer-1", checkIn, checkOut);
+                1L, "customer-1", "CUSTOMER", checkIn, checkOut);
 
         assertEquals(1L, result.getPropertyId());
         assertEquals("customer-1", result.getCustomerId());
@@ -78,7 +78,7 @@ class BookingServiceTests {
 
         assertThrows(IllegalArgumentException.class,
                 () -> bookingService.createBooking(
-                        1L, "customer-1", null, checkOut));
+                        1L, "customer-1", "CUSTOMER", null, checkOut));
 
         verifyNoInteractions(propertyRepository, bookingRepository);
     }
@@ -89,7 +89,7 @@ class BookingServiceTests {
 
         assertThrows(IllegalArgumentException.class,
                 () -> bookingService.createBooking(
-                        1L, "customer-1", checkIn, null));
+                        1L, "customer-1", "CUSTOMER", checkIn, null));
 
         verifyNoInteractions(propertyRepository, bookingRepository);
     }
@@ -101,7 +101,7 @@ class BookingServiceTests {
 
         assertThrows(IllegalArgumentException.class,
                 () -> bookingService.createBooking(
-                        1L, "customer-1", checkIn, checkOut));
+                        1L, "customer-1", "CUSTOMER", checkIn, checkOut));
 
         verifyNoInteractions(propertyRepository, bookingRepository);
     }
@@ -112,7 +112,7 @@ class BookingServiceTests {
 
         assertThrows(IllegalArgumentException.class,
                 () -> bookingService.createBooking(
-                        1L, "customer-1", date, date));
+                        1L, "customer-1", "CUSTOMER", date, date));
 
         verifyNoInteractions(propertyRepository, bookingRepository);
     }
@@ -124,7 +124,7 @@ class BookingServiceTests {
 
         assertThrows(IllegalArgumentException.class,
                 () -> bookingService.createBooking(
-                        1L, "customer-1", checkIn, checkOut));
+                        1L, "customer-1", "CUSTOMER", checkIn, checkOut));
 
         verifyNoInteractions(propertyRepository, bookingRepository);
     }
@@ -139,7 +139,7 @@ class BookingServiceTests {
 
         assertThrows(IllegalArgumentException.class,
                 () -> bookingService.createBooking(
-                        1L, "customer-1", checkIn, checkOut));
+                        1L, "customer-1", "CUSTOMER", checkIn, checkOut));
 
         verify(bookingRepository, never()).save(any(Booking.class));
     }
@@ -154,9 +154,36 @@ class BookingServiceTests {
 
         assertThrows(IllegalArgumentException.class,
                 () -> bookingService.createBooking(
-                        1L, "owner-1", checkIn, checkOut));
+                        1L, "owner-1", "CUSTOMER", checkIn, checkOut));
 
         verify(bookingRepository, never()).save(any(Booking.class));
+    }
+
+
+    @Test
+    void createBookingRejectsOwnerRole() {
+        LocalDate checkIn = LocalDate.now().plusDays(5);
+        LocalDate checkOut = checkIn.plusDays(2);
+
+        assertThrows(
+                org.springframework.security.access.AccessDeniedException.class,
+                () -> bookingService.createBooking(
+                        1L, "owner-2", "OWNER", checkIn, checkOut));
+
+        verifyNoInteractions(propertyRepository, bookingRepository);
+    }
+
+    @Test
+    void createBookingRejectsAdminRole() {
+        LocalDate checkIn = LocalDate.now().plusDays(5);
+        LocalDate checkOut = checkIn.plusDays(2);
+
+        assertThrows(
+                org.springframework.security.access.AccessDeniedException.class,
+                () -> bookingService.createBooking(
+                        1L, "admin-1", "ADMIN", checkIn, checkOut));
+
+        verifyNoInteractions(propertyRepository, bookingRepository);
     }
 
     @Test

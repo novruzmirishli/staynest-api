@@ -6,6 +6,7 @@ import com.staynest.api.repository.BookingRepository;
 import com.staynest.api.repository.PropertyRepository;
 
 import org.springframework.stereotype.Service;
+import org.springframework.security.access.AccessDeniedException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -27,8 +28,14 @@ public class BookingService {
 
     public Booking createBooking(Long propertyId,
                                  String customerId,
+                                 String role,
                                  LocalDate checkIn,
                                  LocalDate checkOut) {
+
+        if (!"CUSTOMER".equals(role)) {
+            throw new AccessDeniedException(
+                    "Only customers can create bookings");
+        }
 
         if (checkIn == null || checkOut == null) {
             throw new IllegalArgumentException(
