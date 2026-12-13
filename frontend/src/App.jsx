@@ -1,10 +1,13 @@
 
 import { useState } from 'react'
-import { Routes, Route, Link } from 'react-router-dom'
+import { Routes, Route, Link, Navigate } from 'react-router-dom'
 import PropertyDetails from './pages/PropertyDetails'
 import Favorites from './pages/Favorites'
 import BookingConfirmation from './pages/BookingConfirmation'
 import MyBookings from './pages/MyBookings'
+import Login from './pages/Login'
+import SignUp from './pages/SignUp' 
+import Profile from './pages/Profile'
 import './App.css'
 
 const properties = [
@@ -64,7 +67,7 @@ const properties = [
   }
 ]
 
-function HomePage({ favorites, toggleFavorite }) {
+function HomePage({ favorites, toggleFavorite, currentUser, onLogout }) { 
   const [selectedCategory, setSelectedCategory] = useState('All stays')
   const [locationQuery, setLocationQuery] = useState('')
 const [searchQuery, setSearchQuery] = useState('')
@@ -100,9 +103,26 @@ const [searchQuery, setSearchQuery] = useState('')
 </nav>
 
         <div className="nav-actions">
-          <button className="login-button">Log in</button>
-          <button className="signup-button">Sign up</button>
-        </div>
+  {currentUser ? (
+    <>
+      <Link to="/profile" className="user-greeting">
+  Hi, {currentUser.name}
+</Link>
+      <button className="login-button" onClick={onLogout}>
+        Log out
+      </button>
+    </>
+  ) : (
+    <>
+      <Link to="/login" className="login-button">
+        Log in
+      </Link>
+      <Link to="/signup" className="signup-button">
+        Sign up
+      </Link>
+    </>
+  )}
+</div>
       </header>
 
       <main>
@@ -265,8 +285,36 @@ const [searchQuery, setSearchQuery] = useState('')
   )
 }
 
+function ProtectedRoute({ currentUser, children }) {
+  if (!currentUser) {
+    return <Navigate to="/login" replace />
+  }
 
+  return children
+}
 function App() {
+  const [currentUser, setCurrentUser] = useState(() => {
+    const savedUser = localStorage.getItem('staynest-current-user')
+    return savedUser ? JSON.parse(savedUser) : null
+  })
+
+  const handleLogin = (user) => {
+    localStorage.setItem('staynest-current-user', JSON.stringify(user))
+    setCurrentUser(user)
+  }
+
+  const handleLogout = () => {
+    localStorage.removeItem('staynest-current-user')
+    setCurrentUser(null)
+  }
+  const handleUpdateUser = (user) => {
+  localStorage.setItem(
+    'staynest-current-user',
+    JSON.stringify(user)
+  )
+  setCurrentUser(user)
+}
+
   const [favorites, setFavorites] = useState(() => {
     const savedFavorites = localStorage.getItem('staynest-favorites')
     return savedFavorites ? JSON.parse(savedFavorites) : []
@@ -293,9 +341,11 @@ function App() {
         path="/"
         element={
           <HomePage
-            favorites={favorites}
-            toggleFavorite={toggleFavorite}
-          />
+  favorites={favorites}
+  toggleFavorite={toggleFavorite}
+  currentUser={currentUser}
+  onLogout={handleLogout}
+/>
         }
       />
 
@@ -320,7 +370,32 @@ function App() {
 />
 <Route
   path="/my-bookings"
-  element={<MyBookings />}
+  element={
+    <ProtectedRoute currentUser={currentUser}>
+      <MyBookings />
+    </ProtectedRoute>
+  }
+/>
+<Route
+  path="/login"
+  element={<Login onLogin={handleLogin} />}
+/>
+
+<Route
+  path="/signup"
+  element={<SignUp onLogin={handleLogin} />}
+/>
+<Route
+  path="/profile"
+  element={
+    <ProtectedRoute currentUser={currentUser}>
+      <Profile
+        currentUser={currentUser}
+        onUpdateUser={handleUpdateUser}
+        onLogout={handleLogout}
+      />
+    </ProtectedRoute>
+  }
 />
     </Routes>
   )
