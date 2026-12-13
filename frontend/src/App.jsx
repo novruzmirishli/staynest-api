@@ -2,6 +2,9 @@
 import { useState } from 'react'
 import { Routes, Route, Link } from 'react-router-dom'
 import PropertyDetails from './pages/PropertyDetails'
+import Favorites from './pages/Favorites'
+import BookingConfirmation from './pages/BookingConfirmation'
+import MyBookings from './pages/MyBookings'
 import './App.css'
 
 const properties = [
@@ -61,18 +64,11 @@ const properties = [
   }
 ]
 
-function HomePage() {
+function HomePage({ favorites, toggleFavorite }) {
   const [selectedCategory, setSelectedCategory] = useState('All stays')
   const [locationQuery, setLocationQuery] = useState('')
 const [searchQuery, setSearchQuery] = useState('')
-const [favorites, setFavorites] = useState([])
-const toggleFavorite = (propertyId) => {
-  setFavorites((currentFavorites) =>
-    currentFavorites.includes(propertyId)
-      ? currentFavorites.filter((id) => id !== propertyId)
-      : [...currentFavorites, propertyId]
-  )
-}
+
   const categories = ['All stays', 'Apartments', 'Villas', 'Houses']
 
   const filteredProperties = properties.filter((property) => {
@@ -96,10 +92,12 @@ const toggleFavorite = (propertyId) => {
         </a>
 
         <nav className="nav-links">
-          <a href="#home">Home</a>
-          <a href="#properties">Explore stays</a>
-          <a href="#about">About us</a>
-        </nav>
+  <a href="#home">Home</a>
+  <a href="#properties">Explore stays</a>
+  <Link to="/favorites">Favorites ♥</Link>
+  <Link to="/my-bookings">My Bookings</Link>
+  <a href="#about">About us</a>
+</nav>
 
         <div className="nav-actions">
           <button className="login-button">Log in</button>
@@ -267,16 +265,66 @@ const toggleFavorite = (propertyId) => {
   )
 }
 
+
 function App() {
+  const [favorites, setFavorites] = useState(() => {
+    const savedFavorites = localStorage.getItem('staynest-favorites')
+    return savedFavorites ? JSON.parse(savedFavorites) : []
+  })
+
+  const toggleFavorite = (propertyId) => {
+    setFavorites((currentFavorites) => {
+      const updatedFavorites = currentFavorites.includes(propertyId)
+        ? currentFavorites.filter((id) => id !== propertyId)
+        : [...currentFavorites, propertyId]
+
+      localStorage.setItem(
+        'staynest-favorites',
+        JSON.stringify(updatedFavorites)
+      )
+
+      return updatedFavorites
+    })
+  }
+
   return (
     <Routes>
-      <Route path="/" element={<HomePage />} />
+      <Route
+        path="/"
+        element={
+          <HomePage
+            favorites={favorites}
+            toggleFavorite={toggleFavorite}
+          />
+        }
+      />
+
+      <Route
+        path="/favorites"
+        element={
+          <Favorites
+            properties={properties}
+            favorites={favorites}
+            toggleFavorite={toggleFavorite}
+          />
+        }
+      />
+
       <Route
         path="/properties/:id"
         element={<PropertyDetails properties={properties} />}
       />
+      <Route
+  path="/booking-confirmation"
+  element={<BookingConfirmation />}
+/>
+<Route
+  path="/my-bookings"
+  element={<MyBookings />}
+/>
     </Routes>
   )
 }
 
 export default App
+
