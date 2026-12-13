@@ -1,4 +1,7 @@
 
+import { useState } from 'react'
+import { Routes, Route, Link } from 'react-router-dom'
+import PropertyDetails from './pages/PropertyDetails'
 import './App.css'
 
 const properties = [
@@ -58,7 +61,32 @@ const properties = [
   }
 ]
 
-function App() {
+function HomePage() {
+  const [selectedCategory, setSelectedCategory] = useState('All stays')
+  const [locationQuery, setLocationQuery] = useState('')
+const [searchQuery, setSearchQuery] = useState('')
+const [favorites, setFavorites] = useState([])
+const toggleFavorite = (propertyId) => {
+  setFavorites((currentFavorites) =>
+    currentFavorites.includes(propertyId)
+      ? currentFavorites.filter((id) => id !== propertyId)
+      : [...currentFavorites, propertyId]
+  )
+}
+  const categories = ['All stays', 'Apartments', 'Villas', 'Houses']
+
+  const filteredProperties = properties.filter((property) => {
+  const matchesCategory =
+    selectedCategory === 'All stays' ||
+    property.type === selectedCategory.slice(0, -1)
+
+  const matchesLocation =
+    property.location.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    property.title.toLowerCase().includes(searchQuery.toLowerCase())
+
+  return matchesCategory && matchesLocation
+})
+
   return (
     <div className="app">
       <header className="navbar">
@@ -100,7 +128,17 @@ function App() {
                 <span className="field-icon">⌖</span>
                 <div>
                   <label>Location</label>
-                  <input placeholder="Where are you going?" />
+                  <input
+  type="text"
+  placeholder="Where are you going?"
+  value={locationQuery}
+  onChange={(e) => setLocationQuery(e.target.value)}
+  onKeyDown={(e) => {
+    if (e.key === 'Enter') {
+      setSearchQuery(locationQuery.trim())
+    }
+  }}
+/>
                 </div>
               </div>
 
@@ -124,7 +162,12 @@ function App() {
                 </div>
               </div>
 
-              <button className="search-button">Search ↗</button>
+              <button
+  className="search-button"
+  onClick={() => setSearchQuery(locationQuery.trim())}
+>
+  Search ↗
+</button>
             </div>
 
             <div className="hero-note">
@@ -147,40 +190,57 @@ function App() {
           </div>
 
           <div className="category-list">
-            <button className="category active">All stays</button>
-            <button className="category">Apartments</button>
-            <button className="category">Villas</button>
-            <button className="category">Houses</button>
-          </div>
+  {categories.map((category) => (
+    <button
+      key={category}
+      className={`category ${
+        selectedCategory === category ? 'active' : ''
+      }`}
+      onClick={() => setSelectedCategory(category)}
+    >
+      {category}
+    </button>
+  ))}
+</div>
 
           <div className="property-grid">
-            {properties.map((property) => (
+            {filteredProperties.map((property) => (
               <article className="property-card" key={property.id}>
-                <div className="property-image">
-                  <img src={property.image} alt={property.title} />
-                  <span className="property-type">{property.type}</span>
-                  <button className="favorite-button" aria-label="Add to favorites">
-                    ♡
-                  </button>
-                </div>
+  <Link to={`/properties/${property.id}`} className="property-card-link">
+    <div className="property-image">
+      <img src={property.image} alt={property.title} />
+      <span className="property-type">{property.type}</span>
+    </div>
 
-                <div className="property-info">
-                  <div className="property-top">
-                    <h3>{property.title}</h3>
-                    <span className="rating">★ {property.rating}</span>
-                  </div>
+    <div className="property-info">
+      <div className="property-top">
+        <h3>{property.title}</h3>
+        <span className="rating">★ {property.rating}</span>
+      </div>
 
-                  <p className="property-location">{property.location}</p>
+      <p className="property-location">{property.location}</p>
 
-                  <div className="property-bottom">
-                    <p>
-                      <strong>${property.price}</strong>
-                      <span> / night</span>
-                    </p>
-                    <button className="details-button">Details →</button>
-                  </div>
-                </div>
-              </article>
+      <div className="property-bottom">
+        <p>
+          <strong>${property.price}</strong>
+          <span> / night</span>
+        </p>
+        <span className="details-button">View details →</span>
+      </div>
+    </div>
+  </Link>
+
+  <button
+    className={`favorite-button ${
+      favorites.includes(property.id) ? 'favorited' : ''
+    }`}
+    aria-label="Toggle favorite"
+    aria-pressed={favorites.includes(property.id)}
+    onClick={() => toggleFavorite(property.id)}
+  >
+    {favorites.includes(property.id) ? '♥' : '♡'}
+  </button>
+</article>
             ))}
           </div>
         </section>
@@ -204,6 +264,18 @@ function App() {
         <span>© 2026 StayNest. All rights reserved.</span>
       </footer>
     </div>
+  )
+}
+
+function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<HomePage />} />
+      <Route
+        path="/properties/:id"
+        element={<PropertyDetails properties={properties} />}
+      />
+    </Routes>
   )
 }
 
