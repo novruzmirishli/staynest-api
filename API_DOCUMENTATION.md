@@ -1,84 +1,116 @@
-
 # StayNest API Documentation
 
 ## 1. Overview
 
-StayNest is a rental property management REST API.
+StayNest is a REST API for an online rental property platform in Azerbaijan. It allows users to register, authenticate, manage rental properties, and create and manage bookings.
 
-Base URL:
-http://localhost:8080/api/v1
+**Base URL:**
 
-API Version: v1
+`http://localhost:8080/api/v1`
+
+**API Version:** v1
 
 ## 2. Authentication
 
-The API uses mock Bearer token authentication.
+The API uses JWT (JSON Web Token) Bearer authentication.
 
-Available tokens:
-- `user-a-token` — user-a (USER role)
-- `user-b-token` — user-b (USER role)
-- `admin-token` — admin (ADMIN role)
+Users can register and log in using the authentication endpoints.
 
-Example request header:
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/auth/register` | Register a new user |
+| POST | `/auth/login` | Authenticate and receive a JWT |
 
-Authorization: Bearer user-a-token
+Registration supports the following roles:
 
-Regular users can access only their own properties.
-Admins can access all properties.
+- CUSTOMER
+- OWNER
+
+ADMIN accounts are used for administrative operations.
+
+### Authorization Header
+
+For protected endpoints, include the JWT in the request header:
+
+```http
+Authorization: Bearer YOUR_JWT_TOKEN
+```
+
+### User Roles and Permissions
+
+| Role | Permissions |
+|---|---|
+| CUSTOMER | View properties and create bookings |
+| OWNER | Create and manage their own properties; accept or reject booking requests for their properties |
+| ADMIN | Administrative access to properties and bookings |
+
+Users cannot manage properties owned by other users unless they have ADMIN privileges.
 
 ## 3. Property Endpoints
 
 ### GET /properties
 
-Returns the properties accessible to the authenticated user.
+Returns the available properties.
 
-Authentication: Required
+**Authentication:** Public access.
 
-Success status: 200 OK
+**Success status:** `200 OK`
 
 ### GET /properties/{id}
 
 Returns a property by its ID.
 
-Authentication: Required
+**Authentication:** Public access.
 
-Success status: 200 OK
+**Success status:** `200 OK`
 
 Possible errors:
-- 401 Unauthorized
-- 403 Forbidden
 - 404 Not Found
 
 ### POST /properties
 
-Creates a new property.
+Creates a new rental property.
 
-Authentication: Required
+**Authentication:** Required.
 
-Required JSON body:
+**Permissions:** OWNER or ADMIN.
 
+**Example JSON body:**
+
+```json
 {
   "title": "Modern Apartment",
-  "description": "A comfortable apartment in Baku.",
-  "pricePerNight": 100,
-  "location": "Baku, Azerbaijan"
+  "description": "A comfortable apartment in central Baku.",
+  "price": 100,
+  "type": "RENT",
+  "propertyType": "APARTMENT",
+  "city": "Baku",
+  "district": "Nasimi",
+  "rooms": 2,
+  "area": 85,
+  "guests": 4,
+  "amenities": ["WiFi", "Kitchen"]
 }
+```
 
-Success status: 201 Created
+**Success status:** `201 Created`
 
 Possible errors:
 - 400 Bad Request
 - 401 Unauthorized
+- 403 Forbidden
 
 ### PUT /properties/{id}
 
 Updates an existing property.
 
-Authentication: Required
+**Authentication:** Required.
 
-Request body: Same fields as POST /properties.
+**Permissions:** The property owner or ADMIN.
 
-Success status: 200 OK
+**Request body:** Same property fields as POST `/properties`.
+
+**Success status:** `200 OK`
 
 Possible errors:
 - 400 Bad Request
@@ -88,97 +120,132 @@ Possible errors:
 
 ### DELETE /properties/{id}
 
-Deletes a property.
+Deletes an existing property.
 
-Authentication: Required
+**Authentication:** Required.
 
-Success status: 200 OK
+**Permissions:** The property owner or ADMIN.
+
+**Success status:** `200 OK`
 
 Possible errors:
 - 401 Unauthorized
 - 403 Forbidden
 - 404 Not Found
 
-## 4. Greeting Endpoint
+## 4. Booking Endpoints
+
+### POST /bookings
+
+Creates a new booking request.
+
+**Authentication:** Required.
+
+**Permissions:** CUSTOMER only.
+
+**Example JSON body:**
+
+```json
+{
+  "propertyId": 4,
+  "checkIn": "2026-12-20",
+  "checkOut": "2026-12-23"
+}
+```
+
+The system automatically:
+- Identifies the customer from the JWT.
+- Checks the booking dates.
+- Calculates the total price.
+- Creates the booking with PENDING status.
+
+**Success status:** `201 Created`
+
+Possible errors:
+- 400 Bad Request
+- 401 Unauthorized
+- 403 Forbidden
+
+### GET /bookings
+
+Returns bookings accessible to the authenticated user.
+
+- Customers can view their bookings.
+- Owners can view bookings for their properties.
+- Administrators can view all bookings.
+
+**Authentication:** Required.
+
+**Success status:** `200 OK`
+
+### PUT /bookings/{id}/accept
+
+Accepts a pending booking request.
+
+**Authentication:** Required.
+
+**Permissions:** Property owner or ADMIN.
+
+The system checks whether another accepted booking overlaps with the requested dates.
+
+**Success status:** `200 OK`
+
+Possible errors:
+- 400 Bad Request — invalid booking state or overlapping dates.
+- 401 Unauthorized
+- 403 Forbidden
+- 404 Not Found
+
+### PUT /bookings/{id}/reject
+
+Rejects a pending booking request.
+
+**Authentication:** Required.
+
+**Permissions:** Property owner or ADMIN.
+
+**Success status:** `200 OK`
+
+Possible errors:
+- 400 Bad Request
+- 401 Unauthorized
+- 403 Forbidden
+- 404 Not Found
+
+## 5. Greeting Endpoint
 
 ### GET /greeting
 
-Returns an HTML page containing project information,
-team members, API endpoints, and project status.
+Returns an HTML greeting page containing project information.
 
-Authentication: Not required
+**Authentication:** Not required.
 
-Success status: 200 OK
+**Success status:** `200 OK`
 
-## 5. Response Format
+URL:
 
-Successful responses use this structure:
+`http://localhost:8080/api/v1/greeting`
 
+## 6. Response Format
+
+Successful responses use a consistent JSON structure:
+
+```json
 {
   "success": true,
   "message": "Property retrieved successfully",
   "data": {}
 }
+```
 
-List responses additionally include metadata:
+Example error response:
 
-{
-  "success": true,
-  "message": "Properties retrieved successfully",
-  "data": [],
-  "meta": {
-    "total": 0,
-    "page": 1,
-    "perPage": 0
-  }
-}
-
-Error responses use this structure:
-
+```json
 {
   "success": false,
   "error": {
-    "code": "NOT_FOUND",
-    "message": "Property not found"
+    "code": "FORBIDDEN",
+    "message": "You are not allowed to manage this property"
   }
 }
-
-Validation errors may also include a details array
-describing invalid fields.
-
-## 6. Validation Rules
-
-- title: Required, 3 to 100 characters.
-- description: Required, 10 to 1000 characters.
-- pricePerNight: Required, must be greater than 0.
-- location: Required, cannot be blank.
-
-## 7. HTTP Status Codes
-
-- 200 OK: Successful request.
-- 201 Created: Property created.
-- 400 Bad Request: Invalid input.
-- 401 Unauthorized: Missing or invalid token.
-- 403 Forbidden: Access denied.
-- 404 Not Found: Property does not exist.
-
-## 8. Technology Stack
-
-- Java 21
-- Spring Boot
-- Maven
-- Jakarta Bean Validation
-- In-memory mock property repository
-
-## 9. Running the API
-
-macOS / Linux:
-
-./mvnw spring-boot:run
-
-Windows PowerShell:
-
-.\mvnw.cmd spring-boot:run
-
-Greeting page:
-http://localhost:8080/api/v1/greeting
+```
