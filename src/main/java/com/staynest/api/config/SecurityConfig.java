@@ -48,6 +48,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET,
                                 "/api/v1/properties",
                                 "/api/v1/properties/**").permitAll()
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/v1/reviews/property/**").permitAll()
                         .requestMatchers("/greeting", "/api/v1/greeting").permitAll()
                         .anyRequest().authenticated()
                 )
