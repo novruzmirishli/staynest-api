@@ -1,6 +1,6 @@
-
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { apiRequest, getUserFromToken } from '../api'
 
 function SignUp({ onLogin }) {
   const [name, setName] = useState('')
@@ -8,14 +8,15 @@ function SignUp({ onLogin }) {
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
   const navigate = useNavigate()
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
 
-    if (password.length < 6) {
-      setError('Password must contain at least 6 characters.')
+    if (password.length < 8) {
+      setError('Password must contain at least 8 characters.')
       return
     }
 
@@ -24,31 +25,44 @@ function SignUp({ onLogin }) {
       return
     }
 
-    const existingUser = localStorage.getItem('staynest-user')
+    setLoading(true)
 
-    if (existingUser) {
-      const user = JSON.parse(existingUser)
+    try {
+      await apiRequest('/api/v1/auth/register', {
+        method: 'POST',
+        body: JSON.stringify({
+          fullName: name.trim(),
+          email: email.trim(),
+          password,
+          role: 'CUSTOMER',
+        }),
+      })
 
-      if (user.email.toLowerCase() === email.trim().toLowerCase()) {
-        setError('An account with this email already exists.')
-        return
+      const loginResult = await apiRequest('/api/v1/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: email.trim(),
+          password,
+        }),
+      })
+
+      const token = loginResult.data.token
+
+      localStorage.setItem('staynest-token', token)
+      localStorage.removeItem('staynest-user')
+
+      const user = {
+        ...getUserFromToken(token),
+        name: name.trim(),
       }
+
+      onLogin(user)
+      navigate('/')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
     }
-
-    const newUser = {
-      name: name.trim(),
-      email: email.trim(),
-      password,
-    }
-
-    localStorage.setItem('staynest-user', JSON.stringify(newUser))
-
-    onLogin({
-      name: newUser.name,
-      email: newUser.email,
-    })
-
-    navigate('/')
   }
 
   return (
@@ -89,9 +103,10 @@ function SignUp({ onLogin }) {
           <input
             id="signup-password"
             type="password"
-            placeholder="At least 6 characters"
+            placeholder="At least 8 characters"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            minLength={8}
             required
           />
 
@@ -107,8 +122,12 @@ function SignUp({ onLogin }) {
 
           {error && <p className="auth-error">{error}</p>}
 
-          <button type="submit" className="auth-submit">
-            Create account
+          <button
+            type="submit"
+            className="auth-submit"
+            disabled={loading}
+          >
+            {loading ? 'Creating account...' : 'Create account'}
           </button>
         </form>
 

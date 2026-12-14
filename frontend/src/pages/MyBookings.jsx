@@ -1,21 +1,26 @@
-
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { apiRequest } from '../api'
 
-function MyBookings() {
-  const [bookings, setBookings] = useState(() => {
-    const savedBookings = localStorage.getItem('staynest-bookings')
-    return savedBookings ? JSON.parse(savedBookings) : []
-  })
+function MyBookings({ properties }) {
+  const [bookings, setBookings] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
-  const cancelBooking = (bookingId) => {
-    const updatedBookings = bookings.filter(
-      (booking) => booking.bookingId !== bookingId
-    )
+  useEffect(() => {
+    const fetchBookings = async () => {
+      try {
+        const result = await apiRequest('/api/v1/bookings')
+        setBookings(result.data || [])
+      } catch (err) {
+        setError(err.message)
+      } finally {
+        setLoading(false)
+      }
+    }
 
-    setBookings(updatedBookings)
-    localStorage.setItem('staynest-bookings', JSON.stringify(updatedBookings))
-  }
+    fetchBookings()
+  }, [])
 
   const formatDate = (date) =>
     new Date(`${date}T00:00:00`).toLocaleDateString('en-GB', {
@@ -23,6 +28,13 @@ function MyBookings() {
       month: 'long',
       year: 'numeric',
     })
+
+  const calculateNights = (checkIn, checkOut) =>
+    Math.round(
+      (new Date(`${checkOut}T00:00:00`) -
+        new Date(`${checkIn}T00:00:00`)) /
+        (1000 * 60 * 60 * 24)
+    )
 
   return (
     <div className="my-bookings-page">
@@ -40,61 +52,94 @@ function MyBookings() {
       <main className="my-bookings-content">
         <span className="eyebrow">YOUR TRIPS</span>
         <h1>My Bookings</h1>
+
         <p className="favorites-subtitle">
           Manage your upcoming stays in one place.
         </p>
 
-        {bookings.length === 0 ? (
+        {loading ? (
+          <p>Loading your bookings...</p>
+        ) : error ? (
+          <div className="empty-favorites">
+            <h2>Unable to load bookings</h2>
+            <p>{error}</p>
+          </div>
+        ) : bookings.length === 0 ? (
           <div className="empty-favorites">
             <h2>No bookings yet</h2>
-            <p>Your confirmed demo bookings will appear here.</p>
+            <p>Your bookings will appear here.</p>
             <Link to="/" className="explore-button">
               Explore stays →
             </Link>
           </div>
         ) : (
           <div className="my-bookings-list">
-            {bookings.map((booking) => (
-              <article className="my-booking-card" key={booking.bookingId}>
-                <img
-                  src={booking.property.image}
-                  alt={booking.property.title}
-                />
+            {bookings.map((booking) => {
+              const property = properties.find(
+                (item) => item.id === booking.propertyId
+              )
 
-                <div className="my-booking-info">
-                  <span className="eyebrow">{booking.property.type}</span>
-                  <h2>{booking.property.title}</h2>
-                  <p>{booking.property.location}</p>
+              const nights = calculateNights(
+                booking.checkIn,
+                booking.checkOut
+              )
 
-                  <div className="my-booking-dates">
-                    <div>
-                      <span>CHECK-IN</span>
-                      <strong>{formatDate(booking.checkIn)}</strong>
+              return (
+                <article
+                  className="my-booking-card"
+                  key={booking.id}
+                >
+                  <img
+                    src={
+                      property?.image ||
+                      'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=900'
+                    }
+                    alt={property?.title || 'Booked property'}
+                  />
+
+                  <div className="my-booking-info">
+                    <span className="eyebrow">
+                      {property?.type || 'Property'}
+                    </span>
+
+                    <h2>
+                      {property?.title ||
+                        `Property #${booking.propertyId}`}
+                    </h2>
+
+                    <p>{property?.location || 'Azerbaijan'}</p>
+
+                    <div className="my-booking-dates">
+                      <div>
+                        <span>CHECK-IN</span>
+                        <strong>{formatDate(booking.checkIn)}</strong>
+                      </div>
+
+                      <div>
+                        <span>CHECK-OUT</span>
+                        <strong>{formatDate(booking.checkOut)}</strong>
+                      </div>
                     </div>
 
-                    <div>
-                      <span>CHECK-OUT</span>
-                      <strong>{formatDate(booking.checkOut)}</strong>
-                    </div>
+                    <p className="my-booking-guests">
+                      {nights} {nights === 1 ? 'night' : 'nights'}
+                    </p>
+
+                    <p>
+                      Booking ID: #{booking.id}
+                    </p>
+
+                    <p>
+                      Status: <strong>{booking.status}</strong>
+                    </p>
+
+                    <strong className="my-booking-price">
+                      ${booking.totalPrice}
+                    </strong>
                   </div>
-
-                  <p className="my-booking-guests">
-                    {booking.guests} guests · {booking.nights} nights
-                  </p>
-
-                  <strong className="my-booking-price">
-                    ${booking.totalPrice}
-                  </strong>
-
-                  <button
-                    className="cancel-booking-button"
-                    onClick={() => cancelBooking(booking.bookingId)}
-                  >
-                    Cancel booking
-                  </button>
-                </div>
-              </article>
-            ))}
+                </article>
+              )
+            })}
           </div>
         )}
       </main>

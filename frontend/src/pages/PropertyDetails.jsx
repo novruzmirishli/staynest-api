@@ -1,6 +1,6 @@
-
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { apiRequest } from '../api'
 
 function PropertyDetails({ properties }) {
   const { id } = useParams()
@@ -14,6 +14,7 @@ function PropertyDetails({ properties }) {
   const [checkOut, setCheckOut] = useState('')
   const [guests, setGuests] = useState(1)
   const [bookingMessage, setBookingMessage] = useState('')
+  const [isBooking, setIsBooking] = useState(false)
 
   const today = new Date().toLocaleDateString('en-CA')
 
@@ -26,8 +27,6 @@ function PropertyDetails({ properties }) {
         )
       : 0
 
-  const totalPrice = nights > 0 ? nights * property?.price : 0
-
   const handleCheckInChange = (value) => {
     setCheckIn(value)
     setBookingMessage('')
@@ -37,40 +36,60 @@ function PropertyDetails({ properties }) {
     }
   }
 
-  const handleBooking = () => {
-  const booking = {
-    bookingId: Date.now(),
-    property: {
-      id: property.id,
-      title: property.title,
-      location: property.location,
-      price: property.price,
-      rating: property.rating,
-      type: property.type,
-      image: property.image,
-    },
-    checkIn,
-    checkOut,
-    guests,
-    nights,
-    totalPrice,
+  const handleBooking = async () => {
+    if (!property || !checkIn || !checkOut || nights <= 0) {
+      setBookingMessage('Please select valid check-in and check-out dates.')
+      return
+    }
+
+    setIsBooking(true)
+    setBookingMessage('')
+
+    try {
+      const result = await apiRequest('/api/v1/bookings', {
+        method: 'POST',
+        body: JSON.stringify({
+          propertyId: property.id,
+          checkIn,
+          checkOut,
+        }),
+      })
+
+      const savedBooking = result.data
+
+      const booking = {
+        bookingId: savedBooking.id,
+        status: savedBooking.status,
+        property: {
+          id: property.id,
+          title: property.title,
+          location: property.location,
+          price: property.price,
+          type: property.type,
+          image: property.image,
+          rating: property.rating,
+        },
+        checkIn: savedBooking.checkIn,
+        checkOut: savedBooking.checkOut,
+        guests,
+        nights,
+        totalPrice: savedBooking.totalPrice,
+      }
+
+      // Keep a temporary copy for the confirmation page.
+      // The actual booking is stored in the backend database.
+      localStorage.setItem(
+        'staynest-booking',
+        JSON.stringify(booking)
+      )
+
+      navigate('/booking-confirmation')
+    } catch (error) {
+      setBookingMessage(error.message)
+    } finally {
+      setIsBooking(false)
+    }
   }
-
-  const savedBookings = JSON.parse(
-    localStorage.getItem('staynest-bookings') || '[]'
-  )
-
-  const updatedBookings = [...savedBookings, booking]
-
-  localStorage.setItem(
-    'staynest-bookings',
-    JSON.stringify(updatedBookings)
-  )
-
-  localStorage.setItem('staynest-booking', JSON.stringify(booking))
-
-  navigate('/booking-confirmation')
-}
 
   if (!property) {
     return (
@@ -80,6 +99,8 @@ function PropertyDetails({ properties }) {
       </div>
     )
   }
+
+  const amenities = property.amenities || []
 
   return (
     <div className="details-page">
@@ -100,7 +121,9 @@ function PropertyDetails({ properties }) {
         <h1>{property.title}</h1>
 
         <div className="details-meta">
-          <span>★ {property.rating}</span>
+          {property.rating != null && (
+            <span>★ {property.rating}</span>
+          )}
           <span>{property.location}</span>
         </div>
 
@@ -113,23 +136,35 @@ function PropertyDetails({ properties }) {
             <h2>About this stay</h2>
 
             <p>
-              Discover this beautiful {property.type.toLowerCase()} in{' '}
-              {property.location}. Enjoy a comfortable stay and explore
-              everything this destination has to offer.
+              {property.description ||
+                `Discover this ${property.type.toLowerCase()} in ${property.location}.`}
             </p>
 
             <div className="details-amenities">
               <h2>What this place offers</h2>
 
               <div className="amenities-grid">
-                <span>✓ Free Wi-Fi</span>
-                <span>✓ Comfortable rooms</span>
-                <span>✓ Modern interior</span>
-                <span>✓ Great location</span>
-                <span>✓ Free parking</span>
-                <span>✓ Air conditioning</span>
+                {amenities.length > 0 ? (
+                  amenities.map((amenity) => (
+                    <span key={amenity}>✓ {amenity}</span>
+                  ))
+                ) : (
+                  <span>No amenities listed yet.</span>
+                )}
               </div>
             </div>
+
+            {property.rooms != null && (
+              <p>Rooms: {property.rooms}</p>
+            )}
+
+            {property.area != null && (
+              <p>Area: {property.area} m²</p>
+            )}
+
+            {property.guests != null && (
+              <p>Maximum guests: {property.guests}</p>
+            )}
           </section>
 
           <aside className="booking-card">
@@ -138,9 +173,11 @@ function PropertyDetails({ properties }) {
               <span> / night</span>
             </h2>
 
-            <p className="booking-rating">
-              ★ {property.rating} · Guest rating
-            </p>
+            {property.rating != null && (
+              <p className="booking-rating">
+                ★ {property.rating} · Guest rating
+              </p>
+            )}
 
             <div className="booking-info">
               <p>LOCATION</p>
@@ -154,7 +191,9 @@ function PropertyDetails({ properties }) {
                 type="date"
                 min={today}
                 value={checkIn}
-                onChange={(e) => handleCheckInChange(e.target.value)}
+                onChange={(e) =>
+                  handleCheckInChange(e.target.value)
+                }
               />
             </div>
 
@@ -197,21 +236,26 @@ function PropertyDetails({ properties }) {
                 </p>
                 <div>
                   <strong>Total price</strong>
-                  <strong>${totalPrice}</strong>
+                  <strong>${property.price * nights}</strong>
                 </div>
               </div>
             )}
 
             <button
               className="booking-button"
-              disabled={!checkIn || !checkOut || nights <= 0}
+              disabled={
+                !checkIn ||
+                !checkOut ||
+                nights <= 0 ||
+                isBooking
+              }
               onClick={handleBooking}
             >
-              Book Now
+              {isBooking ? 'Processing...' : 'Book Now'}
             </button>
 
             {bookingMessage && (
-              <p className="booking-success">
+              <p role="alert" className="booking-error">
                 {bookingMessage}
               </p>
             )}

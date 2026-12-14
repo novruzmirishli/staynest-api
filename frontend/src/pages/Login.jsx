@@ -1,40 +1,42 @@
-
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { apiRequest, getUserFromToken } from '../api'
 
 function Login({ onLogin }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
   const navigate = useNavigate()
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
+    setLoading(true)
 
-    const savedUser = localStorage.getItem('staynest-user')
+    try {
+      const result = await apiRequest('/api/v1/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: email.trim(),
+          password,
+        }),
+      })
 
-    if (!savedUser) {
-      setError('Account not found. Please sign up first.')
-      return
+      const token = result.data.token
+
+      localStorage.setItem('staynest-token', token)
+      localStorage.removeItem('staynest-user')
+
+      const user = getUserFromToken(token)
+
+      onLogin(user)
+      navigate('/')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
     }
-
-    const user = JSON.parse(savedUser)
-
-    if (
-      user.email.toLowerCase() !== email.trim().toLowerCase() ||
-      user.password !== password
-    ) {
-      setError('Incorrect email or password.')
-      return
-    }
-
-    onLogin({
-      name: user.name,
-      email: user.email,
-    })
-
-    navigate('/')
   }
 
   return (
@@ -73,8 +75,12 @@ function Login({ onLogin }) {
 
           {error && <p className="auth-error">{error}</p>}
 
-          <button type="submit" className="auth-submit">
-            Log in
+          <button
+            type="submit"
+            className="auth-submit"
+            disabled={loading}
+          >
+            {loading ? 'Logging in...' : 'Log in'}
           </button>
         </form>
 

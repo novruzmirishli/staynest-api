@@ -1,4 +1,3 @@
-
 import { Link, useNavigate } from 'react-router-dom'
 
 function BookingConfirmation() {
@@ -31,6 +30,7 @@ function BookingConfirmation() {
           <span className="brand-icon">S</span>
           StayNest
         </Link>
+
         <Link to="/" className="back-button">
           Back to home
         </Link>
@@ -40,9 +40,11 @@ function BookingConfirmation() {
         <div className="confirmation-success-icon">✓</div>
 
         <span className="eyebrow">BOOKING RECEIVED</span>
-        <h1>Your booking is confirmed!</h1>
+        <h1>Your booking request was submitted!</h1>
+
         <p className="confirmation-subtitle">
-          Your demo booking has been saved successfully.
+          Your booking has been saved successfully. The property owner
+          still needs to approve your request.
         </p>
 
         <section className="confirmation-card">
@@ -52,15 +54,31 @@ function BookingConfirmation() {
           />
 
           <div className="confirmation-property">
-            <span className="eyebrow">{booking.property.type}</span>
+            <span className="eyebrow">
+              {booking.property.type}
+            </span>
+
             <h2>{booking.property.title}</h2>
             <p>{booking.property.location}</p>
-            <p>★ {booking.property.rating}</p>
+
+            {booking.property.rating != null && (
+              <p>★ {booking.property.rating}</p>
+            )}
           </div>
 
           <div className="confirmation-divider" />
 
           <div className="confirmation-details-grid">
+            <div>
+              <span>BOOKING ID</span>
+              <strong>#{booking.bookingId}</strong>
+            </div>
+
+            <div>
+              <span>STATUS</span>
+              <strong>{booking.status || 'PENDING'}</strong>
+            </div>
+
             <div>
               <span>CHECK-IN</span>
               <strong>{formatDate(booking.checkIn)}</strong>
