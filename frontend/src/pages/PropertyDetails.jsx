@@ -15,6 +15,24 @@ function PropertyDetails({ properties }) {
   const [guests, setGuests] = useState(1)
   const [bookingMessage, setBookingMessage] = useState('')
 
+  const [reviews] = useState(() => {
+    return JSON.parse(localStorage.getItem('staynest-reviews') || '[]')
+  })
+
+  const propertyReviews = reviews.filter(
+    (review) => review.propertyId === Number(id)
+  )
+
+  const averageRating =
+    propertyReviews.length > 0
+      ? (
+          propertyReviews.reduce(
+            (sum, review) => sum + review.rating,
+            0
+          ) / propertyReviews.length
+        ).toFixed(1)
+      : property?.rating
+
   const today = new Date().toLocaleDateString('en-CA')
 
   const nights =
@@ -38,39 +56,46 @@ function PropertyDetails({ properties }) {
   }
 
   const handleBooking = () => {
-  const booking = {
-    bookingId: Date.now(),
-    property: {
-      id: property.id,
-      title: property.title,
-      location: property.location,
-      price: property.price,
-      rating: property.rating,
-      type: property.type,
-      image: property.image,
-    },
-    checkIn,
-    checkOut,
-    guests,
-    nights,
-    totalPrice,
+    const booking = {
+      bookingId: Date.now(),
+      property: {
+        id: property.id,
+        title: property.title,
+        location: property.location,
+        price: property.price,
+        rating: property.rating,
+        type: property.type,
+        image: property.image,
+      },
+      checkIn,
+      checkOut,
+      guests,
+      nights,
+      totalPrice,
+    }
+
+    const savedBookings = JSON.parse(
+      localStorage.getItem('staynest-bookings') || '[]'
+    )
+
+    const updatedBookings = [...savedBookings, booking]
+
+    localStorage.setItem(
+      'staynest-bookings',
+      JSON.stringify(updatedBookings)
+    )
+
+    localStorage.setItem('staynest-booking', JSON.stringify(booking))
+
+    navigate('/booking-confirmation')
   }
 
-  const savedBookings = JSON.parse(
-    localStorage.getItem('staynest-bookings') || '[]'
-  )
-
-  const updatedBookings = [...savedBookings, booking]
-
-  localStorage.setItem(
-    'staynest-bookings',
-    JSON.stringify(updatedBookings)
-  )
-
-  localStorage.setItem('staynest-booking', JSON.stringify(booking))
-
-  navigate('/booking-confirmation')
-}
+  const formatReviewDate = (date) =>
+    new Date(date).toLocaleDateString('en-GB', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    })
 
   if (!property) {
     return (
@@ -100,7 +125,13 @@ function PropertyDetails({ properties }) {
         <h1>{property.title}</h1>
 
         <div className="details-meta">
-          <span>★ {property.rating}</span>
+          <span>★ {averageRating}</span>
+          {propertyReviews.length > 0 && (
+            <span>
+              ({propertyReviews.length}{' '}
+              {propertyReviews.length === 1 ? 'review' : 'reviews'})
+            </span>
+          )}
           <span>{property.location}</span>
         </div>
 
@@ -139,7 +170,7 @@ function PropertyDetails({ properties }) {
             </h2>
 
             <p className="booking-rating">
-              ★ {property.rating} · Guest rating
+              ★ {averageRating} · Guest rating
             </p>
 
             <div className="booking-info">
@@ -211,9 +242,7 @@ function PropertyDetails({ properties }) {
             </button>
 
             {bookingMessage && (
-              <p className="booking-success">
-                {bookingMessage}
-              </p>
+              <p className="booking-success">{bookingMessage}</p>
             )}
 
             <p className="booking-note">
@@ -221,6 +250,61 @@ function PropertyDetails({ properties }) {
             </p>
           </aside>
         </div>
+
+        {/* Reviews Section */}
+        <section className="reviews-section">
+          <div className="reviews-heading">
+            <div>
+              <span className="eyebrow">GUEST FEEDBACK</span>
+              <h2>Reviews & Ratings</h2>
+            </div>
+
+            <div className="reviews-average">
+              <strong>★ {averageRating}</strong>
+              <span>
+                {propertyReviews.length}{' '}
+                {propertyReviews.length === 1 ? 'review' : 'reviews'}
+              </span>
+            </div>
+          </div>
+
+          {propertyReviews.length === 0 ? (
+            <div className="no-reviews">
+              <h3>No reviews yet</h3>
+              <p>Be the first guest to share your experience!</p>
+            </div>
+          ) : (
+            <div className="reviews-list">
+              {propertyReviews
+                .slice()
+                .sort(
+                  (a, b) => new Date(b.date) - new Date(a.date)
+                )
+                .map((review) => (
+                  <article
+                    className="review-card"
+                    key={review.reviewId}
+                  >
+                    <div className="review-card-header">
+                      <div>
+                        <h3>{review.author}</h3>
+                        <span className="review-date">
+                          {formatReviewDate(review.date)}
+                        </span>
+                      </div>
+
+                      <span className="review-card-rating">
+                        {'★'.repeat(review.rating)}
+                        <span>{'☆'.repeat(5 - review.rating)}</span>
+                      </span>
+                    </div>
+
+                    <p>{review.comment}</p>
+                  </article>
+                ))}
+            </div>
+          )}
+        </section>
       </main>
     </div>
   )
