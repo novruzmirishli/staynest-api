@@ -1707,3 +1707,47 @@ img {
     padding: 0 14px;
   }
 }
+
+
+/* Property search filters */
+.property-filters {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 0 0 28px;
+}
+
+.property-filters label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: #52636a;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.property-filters input {
+  width: 145px;
+  padding: 11px 13px;
+  border: 1px solid #e2e9e8;
+  border-radius: 9px;
+  font: inherit;
+  color: #263b40;
+}
+
+.property-filters input:focus {
+  outline: 2px solid #159b91;
+  border-color: #159b91;
+}
+
+@media (max-width: 600px) {
+  .property-filters {
+    align-items: stretch;
+  }
+
+  .property-filters label,
+  .property-filters input {
+    width: 100%;
+  }
+}

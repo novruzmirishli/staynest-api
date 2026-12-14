@@ -26,6 +26,9 @@ function HomePage({
   const [selectedCategory, setSelectedCategory] = useState('All stays')
   const [locationQuery, setLocationQuery] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
+  const [minPrice, setMinPrice] = useState('')
+  const [maxPrice, setMaxPrice] = useState('')
+  const [guestCount, setGuestCount] = useState('')
 
   const categories = ['All stays', 'Apartments', 'Villas', 'Houses']
 
@@ -34,11 +37,21 @@ function HomePage({
       selectedCategory === 'All stays' ||
       property.type === selectedCategory.slice(0, -1)
 
+    const searchText = searchQuery.toLowerCase()
     const matchesLocation =
-      property.location.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      property.title.toLowerCase().includes(searchQuery.toLowerCase())
+      property.location.toLowerCase().includes(searchText) ||
+      property.title.toLowerCase().includes(searchText) ||
+      (property.city || '').toLowerCase().includes(searchText) ||
+      (property.district || '').toLowerCase().includes(searchText)
 
-    return matchesCategory && matchesLocation
+    const price = Number(property.price || 0)
+    const matchesMinPrice = minPrice === '' || price >= Number(minPrice)
+    const matchesMaxPrice = maxPrice === '' || price <= Number(maxPrice)
+    const matchesGuests =
+      guestCount === '' || Number(property.guests || 0) >= Number(guestCount)
+
+    return matchesCategory && matchesLocation &&
+      matchesMinPrice && matchesMaxPrice && matchesGuests
   })
 
   return (
@@ -186,6 +199,53 @@ function HomePage({
                 {category}
               </button>
             ))}
+          </div>
+
+          <div className="property-filters">
+            <label>
+              Min price ($/night)
+              <input
+                type="number"
+                min="0"
+                placeholder="Any"
+                value={minPrice}
+                onChange={(e) => setMinPrice(e.target.value)}
+              />
+            </label>
+            <label>
+              Max price ($/night)
+              <input
+                type="number"
+                min="0"
+                placeholder="Any"
+                value={maxPrice}
+                onChange={(e) => setMaxPrice(e.target.value)}
+              />
+            </label>
+            <label>
+              Minimum guests
+              <input
+                type="number"
+                min="1"
+                placeholder="Any"
+                value={guestCount}
+                onChange={(e) => setGuestCount(e.target.value)}
+              />
+            </label>
+            <button
+              type="button"
+              className="category"
+              onClick={() => {
+                setMinPrice('')
+                setMaxPrice('')
+                setGuestCount('')
+                setSearchQuery('')
+                setLocationQuery('')
+                setSelectedCategory('All stays')
+              }}
+            >
+              Clear filters
+            </button>
           </div>
 
           {propertiesLoading ? (
