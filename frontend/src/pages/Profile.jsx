@@ -19,7 +19,7 @@ function Profile({ currentUser, onUpdateUser, onLogout }) {
     }
 
     const savedUser = JSON.parse(
-      localStorage.getItem('staynest-user') || 'null'
+      localStorage.getItem('staynest-current-user') || 'null'
     )
 
     if (!savedUser) {
@@ -33,7 +33,7 @@ function Profile({ currentUser, onUpdateUser, onLogout }) {
       email: email.trim(),
     }
 
-    localStorage.setItem('staynest-user', JSON.stringify(updatedAccount))
+    localStorage.setItem('staynest-current-user', JSON.stringify(updatedAccount))
 
     onUpdateUser({
       name: updatedAccount.name,
