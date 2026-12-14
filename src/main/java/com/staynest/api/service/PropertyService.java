@@ -20,6 +20,10 @@ public class PropertyService {
         return propertyRepository.findAll();
     }
 
+    public List<Property> getPropertiesByOwner(String ownerId) {
+        return propertyRepository.findByOwnerId(ownerId);
+    }
+
     public Property getPropertyById(Long id) {
         return propertyRepository.findById(id).orElse(null);
     }

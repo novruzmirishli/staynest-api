@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { apiRequest, getUserFromToken } from '../api'
 
 function SignUp({ onLogin }) {
@@ -10,6 +10,10 @@ function SignUp({ onLogin }) {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const [role, setRole] = useState(
+    searchParams.get('role') === 'OWNER' ? 'OWNER' : 'CUSTOMER'
+  )
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -34,7 +38,7 @@ function SignUp({ onLogin }) {
           fullName: name.trim(),
           email: email.trim(),
           password,
-          role: 'CUSTOMER',
+          role,
         }),
       })
 
@@ -88,6 +92,16 @@ function SignUp({ onLogin }) {
             onChange={(e) => setName(e.target.value)}
             required
           />
+
+          <label htmlFor="signup-role">I want to</label>
+          <select
+            id="signup-role"
+            value={role}
+            onChange={(e) => setRole(e.target.value)}
+          >
+            <option value="CUSTOMER">Book properties as a guest</option>
+            <option value="OWNER">List properties as an owner</option>
+          </select>
 
           <label htmlFor="signup-email">Email address</label>
           <input

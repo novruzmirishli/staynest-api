@@ -1503,3 +1503,27 @@ img {
     flex-wrap: wrap;
   }
 }
+
+/* Add Property form fields */
+.auth-form select,
+.auth-form textarea {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  outline: none;
+  font-size: 14px;
+  font-family: inherit;
+  background: white;
+  color: #333;
+}
+
+.auth-form textarea {
+  min-height: 110px;
+  resize: vertical;
+}
+
+.auth-form select:focus,
+.auth-form textarea:focus {
+  border-color: #159b91;
+}

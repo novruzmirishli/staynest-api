@@ -4,6 +4,9 @@ import PropertyDetails from './pages/PropertyDetails'
 import Favorites from './pages/Favorites'
 import BookingConfirmation from './pages/BookingConfirmation'
 import MyBookings from './pages/MyBookings'
+import MyProperties from './pages/MyProperties'
+import AddProperty from './pages/AddProperty'
+import EditProperty from './pages/EditProperty'
 import Login from './pages/Login'
 import SignUp from './pages/SignUp'
 import Profile from './pages/Profile'
@@ -48,8 +51,19 @@ function HomePage({
         <nav className="nav-links">
           <a href="#home">Home</a>
           <a href="#properties">Explore stays</a>
-          <Link to="/favorites">Favorites ♥</Link>
-          <Link to="/my-bookings">My Bookings</Link>
+
+          {currentUser?.role === 'OWNER' ? (
+            <>
+              <Link to="/my-properties">My Properties</Link>
+              <Link to="/my-bookings">Booking Requests</Link>
+            </>
+          ) : (
+            <>
+              <Link to="/favorites">Favorites ♥</Link>
+              <Link to="/my-bookings">My Bookings</Link>
+            </>
+          )}
+
           <a href="#about">About us</a>
         </nav>
 
@@ -239,7 +253,9 @@ function HomePage({
             <h2>Become a StayNest host.</h2>
             <p>Share your space and welcome guests from around the world.</p>
           </div>
-          <button className="cta-button">Become a host →</button>
+          <Link to="/signup?role=OWNER" className="cta-button">
+            Become a host →
+          </Link>
         </section>
       </main>
 
@@ -258,6 +274,18 @@ function HomePage({
 function ProtectedRoute({ currentUser, children }) {
   if (!currentUser) {
     return <Navigate to="/login" replace />
+  }
+
+  return children
+}
+
+function OwnerRoute({ currentUser, children }) {
+  if (!currentUser) {
+    return <Navigate to="/login" replace />
+  }
+
+  if (currentUser.role !== 'OWNER') {
+    return <Navigate to="/" replace />
   }
 
   return children
@@ -397,8 +425,38 @@ function App() {
         path="/my-bookings"
         element={
           <ProtectedRoute currentUser={currentUser}>
-            <MyBookings properties={properties} />
+            <MyBookings
+              properties={properties}
+              currentUser={currentUser}
+            />
           </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/my-properties/:id/edit"
+        element={
+          <OwnerRoute currentUser={currentUser}>
+            <EditProperty />
+          </OwnerRoute>
+        }
+      />
+
+      <Route
+        path="/my-properties/new"
+        element={
+          <OwnerRoute currentUser={currentUser}>
+            <AddProperty />
+          </OwnerRoute>
+        }
+      />
+
+      <Route
+        path="/my-properties"
+        element={
+          <OwnerRoute currentUser={currentUser}>
+            <MyProperties />
+          </OwnerRoute>
         }
       />
 

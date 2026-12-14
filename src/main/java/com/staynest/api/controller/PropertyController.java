@@ -40,6 +40,20 @@ public class PropertyController {
         ));
     }
 
+      @GetMapping("/my-properties")
+    public ResponseEntity<?> getMyProperties(
+            @AuthenticationPrincipal Jwt jwt) {
+
+        String userId = jwt.getSubject();
+
+        List<Property> properties = propertyService.getPropertiesByOwner(userId);
+
+        return ResponseEntity.ok(Map.of(
+                "success", true,
+                "message", "Your properties retrieved successfully",
+                "data", properties));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<?> getPropertyById(@PathVariable Long id) {
         Property property = propertyService.getPropertyById(id);

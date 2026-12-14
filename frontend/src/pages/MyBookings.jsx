@@ -2,23 +2,28 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { apiRequest } from '../api'
 
-function MyBookings({ properties }) {
+function MyBookings({ properties, currentUser }) {
   const [bookings, setBookings] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [actionError, setActionError] = useState('')
+  const [processingId, setProcessingId] = useState(null)
+
+  const isOwner = currentUser?.role === 'OWNER'
+
+  const fetchBookings = async () => {
+    try {
+      const result = await apiRequest('/api/v1/bookings')
+      setBookings(result.data || [])
+      setError('')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
+  }
 
   useEffect(() => {
-    const fetchBookings = async () => {
-      try {
-        const result = await apiRequest('/api/v1/bookings')
-        setBookings(result.data || [])
-      } catch (err) {
-        setError(err.message)
-      } finally {
-        setLoading(false)
-      }
-    }
-
     fetchBookings()
   }, [])
 
@@ -36,6 +41,30 @@ function MyBookings({ properties }) {
         (1000 * 60 * 60 * 24)
     )
 
+  const handleBookingAction = async (bookingId, action) => {
+    setProcessingId(bookingId)
+    setActionError('')
+
+    try {
+      const result = await apiRequest(
+        `/api/v1/bookings/${bookingId}/${action}`,
+        { method: 'PUT' }
+      )
+
+      setBookings((previousBookings) =>
+        previousBookings.map((booking) =>
+          booking.id === bookingId
+            ? result.data
+            : booking
+        )
+      )
+    } catch (err) {
+      setActionError(err.message)
+    } finally {
+      setProcessingId(null)
+    }
+  }
+
   return (
     <div className="my-bookings-page">
       <header className="favorites-header">
@@ -50,15 +79,22 @@ function MyBookings({ properties }) {
       </header>
 
       <main className="my-bookings-content">
-        <span className="eyebrow">YOUR TRIPS</span>
-        <h1>My Bookings</h1>
+        <span className="eyebrow">
+          {isOwner ? 'HOST DASHBOARD' : 'YOUR TRIPS'}
+        </span>
+
+        <h1>
+          {isOwner ? 'Booking Requests' : 'My Bookings'}
+        </h1>
 
         <p className="favorites-subtitle">
-          Manage your upcoming stays in one place.
+          {isOwner
+            ? 'Review and manage reservations for your properties.'
+            : 'Manage your upcoming stays in one place.'}
         </p>
 
         {loading ? (
-          <p>Loading your bookings...</p>
+          <p>Loading bookings...</p>
         ) : error ? (
           <div className="empty-favorites">
             <h2>Unable to load bookings</h2>
@@ -66,14 +102,28 @@ function MyBookings({ properties }) {
           </div>
         ) : bookings.length === 0 ? (
           <div className="empty-favorites">
-            <h2>No bookings yet</h2>
-            <p>Your bookings will appear here.</p>
+            <h2>
+              {isOwner ? 'No booking requests yet' : 'No bookings yet'}
+            </h2>
+
+            <p>
+              {isOwner
+                ? 'Booking requests for your properties will appear here.'
+                : 'Your bookings will appear here.'}
+            </p>
+
             <Link to="/" className="explore-button">
-              Explore stays →
+              {isOwner ? 'Explore your dashboard →' : 'Explore stays →'}
             </Link>
           </div>
         ) : (
           <div className="my-bookings-list">
+            {actionError && (
+              <div className="empty-favorites">
+                <p>{actionError}</p>
+              </div>
+            )}
+
             {bookings.map((booking) => {
               const property = properties.find(
                 (item) => item.id === booking.propertyId
@@ -125,9 +175,7 @@ function MyBookings({ properties }) {
                       {nights} {nights === 1 ? 'night' : 'nights'}
                     </p>
 
-                    <p>
-                      Booking ID: #{booking.id}
-                    </p>
+                    <p>Booking ID: #{booking.id}</p>
 
                     <p>
                       Status: <strong>{booking.status}</strong>
@@ -136,6 +184,33 @@ function MyBookings({ properties }) {
                     <strong className="my-booking-price">
                       ${booking.totalPrice}
                     </strong>
+
+                    {isOwner && booking.status === 'PENDING' && (
+                      <div className="booking-actions">
+                        <button
+                          type="button"
+                          className="explore-button"
+                          disabled={processingId === booking.id}
+                          onClick={() =>
+                            handleBookingAction(booking.id, 'accept')
+                          }
+                        >
+                          {processingId === booking.id
+                            ? 'Processing...'
+                            : 'Accept'}
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={processingId === booking.id}
+                          onClick={() =>
+                            handleBookingAction(booking.id, 'reject')
+                          }
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </article>
               )
