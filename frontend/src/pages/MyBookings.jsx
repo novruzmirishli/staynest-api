@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { apiRequest } from '../api'
+import ReviewForm from '../components/ReviewForm'
 
 function MyBookings({ properties, currentUser }) {
   const [bookings, setBookings] = useState([])
+  const [reviews, setReviews] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [actionError, setActionError] = useState('')
   const [processingId, setProcessingId] = useState(null)
+  const [activeReviewBooking, setActiveReviewBooking] = useState(null)
 
   const isOwner = currentUser?.role === 'OWNER'
 
@@ -23,8 +26,20 @@ function MyBookings({ properties, currentUser }) {
     }
   }
 
+  const fetchReviews = async () => {
+    if (isOwner) return
+
+    try {
+      const result = await apiRequest('/api/v1/reviews/my')
+      setReviews(result.data || [])
+    } catch (err) {
+      setActionError(err.message)
+    }
+  }
+
   useEffect(() => {
     fetchBookings()
+    fetchReviews()
   }, [])
 
   const formatDate = (date) =>
@@ -41,6 +56,12 @@ function MyBookings({ properties, currentUser }) {
         (1000 * 60 * 60 * 24)
     )
 
+  const isStayCompleted = (checkOut) => {
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
+    return new Date(`${checkOut}T00:00:00`) < today
+  }
+
   const handleBookingAction = async (bookingId, action) => {
     setProcessingId(bookingId)
     setActionError('')
@@ -53,11 +74,32 @@ function MyBookings({ properties, currentUser }) {
 
       setBookings((previousBookings) =>
         previousBookings.map((booking) =>
-          booking.id === bookingId
-            ? result.data
-            : booking
+          booking.id === bookingId ? result.data : booking
         )
       )
+    } catch (err) {
+      setActionError(err.message)
+    } finally {
+      setProcessingId(null)
+    }
+  }
+
+  const handleReviewSubmit = async (booking, reviewData) => {
+    setActionError('')
+    setProcessingId(booking.id)
+
+    try {
+      await apiRequest('/api/v1/reviews', {
+        method: 'POST',
+        body: JSON.stringify({
+          bookingId: booking.id,
+          rating: reviewData.rating,
+          comment: reviewData.comment.trim(),
+        }),
+      })
+
+      await fetchReviews()
+      setActiveReviewBooking(null)
     } catch (err) {
       setActionError(err.message)
     } finally {
@@ -83,9 +125,7 @@ function MyBookings({ properties, currentUser }) {
           {isOwner ? 'HOST DASHBOARD' : 'YOUR TRIPS'}
         </span>
 
-        <h1>
-          {isOwner ? 'Booking Requests' : 'My Bookings'}
-        </h1>
+        <h1>{isOwner ? 'Booking Requests' : 'My Bookings'}</h1>
 
         <p className="favorites-subtitle">
           {isOwner
@@ -134,11 +174,16 @@ function MyBookings({ properties, currentUser }) {
                 booking.checkOut
               )
 
+              const hasReviewed = reviews.some(
+                (review) => review.bookingId === booking.id
+              )
+
+              const completed =
+                booking.status === 'ACCEPTED' &&
+                isStayCompleted(booking.checkOut)
+
               return (
-                <article
-                  className="my-booking-card"
-                  key={booking.id}
-                >
+                <article className="my-booking-card" key={booking.id}>
                   <img
                     src={
                       property?.image ||
@@ -153,8 +198,7 @@ function MyBookings({ properties, currentUser }) {
                     </span>
 
                     <h2>
-                      {property?.title ||
-                        `Property #${booking.propertyId}`}
+                      {property?.title || `Property #${booking.propertyId}`}
                     </h2>
 
                     <p>{property?.location || 'Azerbaijan'}</p>
@@ -210,6 +254,47 @@ function MyBookings({ properties, currentUser }) {
                           Reject
                         </button>
                       </div>
+                    )}
+
+                    {!isOwner && completed && (
+                      hasReviewed ? (
+                        <p className="review-completed-message">
+                          ✓ You have already reviewed this stay.
+                        </p>
+                      ) : (
+                        <button
+                          type="button"
+                          className="review-open-button"
+                          onClick={() =>
+                            setActiveReviewBooking(
+                              activeReviewBooking === booking.id
+                                ? null
+                                : booking.id
+                            )
+                          }
+                        >
+                          {activeReviewBooking === booking.id
+                            ? 'Close Review'
+                            : 'Leave a Review'}
+                        </button>
+                      )
+                    )}
+
+                    {!isOwner && !completed && (
+                      <p className="review-pending-message">
+                        {booking.status === 'ACCEPTED'
+                          ? 'You can review this stay after check-out.'
+                          : 'You can review this stay after it is accepted and completed.'}
+                      </p>
+                    )}
+
+                    {activeReviewBooking === booking.id && (
+                      <ReviewForm
+                        onSubmit={(reviewData) =>
+                          handleReviewSubmit(booking, reviewData)
+                        }
+                        onCancel={() => setActiveReviewBooking(null)}
+                      />
                     )}
                   </div>
                 </article>

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { apiRequest } from '../api'
 
@@ -15,6 +15,39 @@ function PropertyDetails({ properties }) {
   const [guests, setGuests] = useState(1)
   const [bookingMessage, setBookingMessage] = useState('')
   const [isBooking, setIsBooking] = useState(false)
+  const [reviews, setReviews] = useState([])
+
+  useEffect(() => {
+    const fetchReviews = async () => {
+      try {
+        const result = await apiRequest(
+          `/api/v1/reviews/property/${id}`
+        )
+        setReviews(Array.isArray(result.data) ? result.data : [])
+      } catch (error) {
+        console.error('Could not load property reviews:', error)
+      }
+    }
+
+    fetchReviews()
+  }, [id])
+
+  const averageRating =
+    reviews.length > 0
+      ? (
+          reviews.reduce((sum, review) => sum + review.rating, 0) /
+          reviews.length
+        ).toFixed(1)
+      : property?.rating
+
+  const formatReviewDate = (date) =>
+    date
+      ? new Date(date).toLocaleDateString('en-GB', {
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
+        })
+      : ''
 
   const today = new Date().toLocaleDateString('en-CA')
 
@@ -76,8 +109,6 @@ function PropertyDetails({ properties }) {
         totalPrice: savedBooking.totalPrice,
       }
 
-      // Keep a temporary copy for the confirmation page.
-      // The actual booking is stored in the backend database.
       localStorage.setItem(
         'staynest-booking',
         JSON.stringify(booking)
@@ -121,8 +152,14 @@ function PropertyDetails({ properties }) {
         <h1>{property.title}</h1>
 
         <div className="details-meta">
-          {property.rating != null && (
-            <span>★ {property.rating}</span>
+          {averageRating != null && (
+            <span>★ {averageRating}</span>
+          )}
+          {reviews.length > 0 && (
+            <span>
+              ({reviews.length}{' '}
+              {reviews.length === 1 ? 'review' : 'reviews'})
+            </span>
           )}
           <span>{property.location}</span>
         </div>
@@ -173,9 +210,9 @@ function PropertyDetails({ properties }) {
               <span> / night</span>
             </h2>
 
-            {property.rating != null && (
+            {averageRating != null && (
               <p className="booking-rating">
-                ★ {property.rating} · Guest rating
+                ★ {averageRating} · Guest rating
               </p>
             )}
 
@@ -265,6 +302,54 @@ function PropertyDetails({ properties }) {
             </p>
           </aside>
         </div>
+
+        <section className="reviews-section">
+          <div className="reviews-heading">
+            <div>
+              <span className="eyebrow">GUEST FEEDBACK</span>
+              <h2>Reviews & Ratings</h2>
+            </div>
+
+            <div className="reviews-average">
+              <strong>
+                {averageRating != null ? `★ ${averageRating}` : 'No rating'}
+              </strong>
+              <span>
+                {reviews.length}{' '}
+                {reviews.length === 1 ? 'review' : 'reviews'}
+              </span>
+            </div>
+          </div>
+
+          {reviews.length === 0 ? (
+            <div className="no-reviews">
+              <h3>No reviews yet</h3>
+              <p>Be the first guest to share your experience!</p>
+            </div>
+          ) : (
+            <div className="reviews-list">
+              {reviews.map((review) => (
+                <article className="review-card" key={review.id}>
+                  <div className="review-card-header">
+                    <div>
+                      <h3>Guest</h3>
+                      <span className="review-date">
+                        {formatReviewDate(review.createdAt)}
+                      </span>
+                    </div>
+
+                    <span className="review-card-rating">
+                      {'★'.repeat(review.rating)}
+                      <span>{'☆'.repeat(5 - review.rating)}</span>
+                    </span>
+                  </div>
+
+                  <p>{review.comment}</p>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
       </main>
     </div>
   )
