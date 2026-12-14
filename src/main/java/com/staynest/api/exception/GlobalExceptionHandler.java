@@ -1,4 +1,3 @@
-
 package com.staynest.api.exception;
 
 import org.springframework.http.HttpStatus;
@@ -54,5 +53,36 @@ public class GlobalExceptionHandler {
         response.put("error", error);
 
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);
+    }
+
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<?> handleIllegalStateException(
+            IllegalStateException ex) {
+
+        Map<String, Object> error = new LinkedHashMap<>();
+        error.put("code", "SERVICE_CONFIGURATION_ERROR");
+        error.put("message", ex.getMessage());
+
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("success", false);
+        response.put("error", error);
+
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(response);
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<?> handleGeneralException(Exception ex) {
+
+        Map<String, Object> error = new LinkedHashMap<>();
+        error.put("code", "INTERNAL_SERVER_ERROR");
+        error.put("message", "An unexpected error occurred. Please try again later.");
+
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("success", false);
+        response.put("error", error);
+
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(response);
     }
 }

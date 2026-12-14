@@ -10,6 +10,7 @@ import EditProperty from './pages/EditProperty'
 import Login from './pages/Login'
 import SignUp from './pages/SignUp'
 import Profile from './pages/Profile'
+import AIAssistant from './pages/AIAssistant'
 import { getUserFromToken, getProperties } from './api'
 import './App.css'
 
@@ -70,6 +71,7 @@ function HomePage({
         <div className="nav-actions">
           {currentUser ? (
             <>
+              <Link to="/ai-assistant" className="login-button">AI Assistant</Link>
               <Link to="/profile" className="user-greeting">
                 Hi, {currentUser.name}
               </Link>
@@ -468,6 +470,15 @@ function App() {
       <Route
         path="/signup"
         element={<SignUp onLogin={handleLogin} />}
+      />
+
+      <Route
+        path="/ai-assistant"
+        element={
+          <ProtectedRoute currentUser={currentUser}>
+            <AIAssistant />
+          </ProtectedRoute>
+        }
       />
 
       <Route
